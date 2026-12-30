@@ -1,0 +1,216 @@
+Project TheatreOps {
+  database_type: 'PostgreSQL'
+  Note: 'Подготовка театральных мероприятий и распределение сотрудников'
+}
+
+Table departments [headercolor: #186963] {
+  id bigint [pk, increment]
+  name text [not null]
+  manager_id bigint [null]
+
+  Note: 'Подразделения'
+}
+
+Table employees [headercolor: #186963] {
+  id bigint [pk, increment]
+  department_id bigint [not null]
+  full_name text [not null]
+  job_title text [not null]
+  status text [not null]
+
+  Note: 'Сотрудники'
+}
+
+Table users [headercolor: #186963] {
+  id bigint [pk, increment]
+  employee_id bigint [null, unique]
+  login text [not null, unique]
+  password_hash text [not null]
+  role text [not null]
+  status text [not null]
+
+  Note: 'Учётные записи'
+}
+
+Table qualifications [headercolor: #186963] {
+  id bigint [pk, increment]
+  name text [not null]
+
+  Note: 'Квалификации'
+}
+
+Table employee_qualifications [headercolor: #186963] {
+  employee_id bigint [not null]
+  qualification_id bigint [not null]
+  level int [not null]
+  valid_until date [null]
+
+  indexes {
+    (employee_id, qualification_id) [pk]
+  }
+
+  Note: 'Квалификации сотрудников'
+}
+
+Table availability [headercolor: #186963] {
+  id bigint [pk, increment]
+  employee_id bigint [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  kind text [not null]
+
+  Note: 'Интервалы доступности'
+}
+
+Table audit_log [headercolor: #186963] {
+  id bigint [pk, increment]
+  actor_id bigint [null]
+  entity_type text [not null]
+  entity_id bigint [not null, note: 'Целевая таблица определяется значением entity_type']
+  action text [not null]
+  occurred_at timestamptz [not null]
+
+  Note: 'История действий'
+}
+
+Table productions [headercolor: #37569E] {
+  id bigint [pk, increment]
+  title text [not null]
+  kind text [not null]
+
+  Note: 'Постановки'
+}
+
+Table events [headercolor: #37569E] {
+  id bigint [pk, increment]
+  production_id bigint [null]
+  room_id bigint [not null]
+  title text [not null]
+  kind text [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  status text [not null]
+
+  Note: 'Мероприятия'
+}
+
+Table rooms [headercolor: #37569E] {
+  id bigint [pk, increment]
+  name text [not null]
+  capacity int [not null]
+
+  Note: 'Помещения'
+}
+
+Table shifts [headercolor: #37569E] {
+  id bigint [pk, increment]
+  event_id bigint [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+
+  Note: 'Смены'
+}
+
+Table staffing_slots [headercolor: #37569E] {
+  id bigint [pk, increment]
+  shift_id bigint [not null]
+  qualification_id bigint [not null]
+  min_level int [not null]
+
+  Note: 'Рабочие места на смене'
+}
+
+Table recommendations [headercolor: #37569E] {
+  id bigint [pk, increment]
+  slot_id bigint [not null]
+  employee_id bigint [not null]
+  score numeric [not null]
+  reason text [not null]
+  created_at timestamptz [not null]
+
+  Note: 'Кандидаты, предложенные алгоритмом'
+}
+
+Table assignments [headercolor: #37569E] {
+  id bigint [pk, increment]
+  slot_id bigint [not null]
+  employee_id bigint [not null]
+  approved_by bigint [not null]
+  status text [not null]
+  approved_at timestamptz [not null]
+
+  Note: 'Назначения сотрудников'
+}
+
+Table resources [headercolor: #954A24] {
+  id bigint [pk, increment]
+  location_id bigint [null]
+  name text [not null]
+  category text [not null]
+  state text [not null]
+
+  Note: 'Ресурсы'
+}
+
+Table reservations [headercolor: #954A24] {
+  id bigint [pk, increment]
+  event_id bigint [not null]
+  resource_id bigint [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  status text [not null]
+
+  Note: 'Бронирования'
+}
+
+Table tasks [headercolor: #954A24] {
+  id bigint [pk, increment]
+  event_id bigint [not null]
+  assignee_id bigint [null]
+  title text [not null]
+  due_at timestamptz [not null]
+  priority text [not null]
+  status text [not null]
+
+  Note: 'Задачи'
+}
+
+Table issues [headercolor: #954A24] {
+  id bigint [pk, increment]
+  event_id bigint [not null]
+  resource_id bigint [null]
+  assignee_id bigint [null]
+  description text [not null]
+  severity text [not null]
+  status text [not null]
+
+  Note: 'Заявки о проблемах'
+}
+
+// В строках с > слева указан внешний ключ, справа — поле, на которое он ссылается.
+// В связи один к одному внешний ключ users.employee_id стоит справа.
+Ref: departments.manager_id > employees.id
+Ref: employees.department_id > departments.id
+Ref: employees.id - users.employee_id
+Ref: employee_qualifications.employee_id > employees.id
+Ref: employee_qualifications.qualification_id > qualifications.id
+Ref: availability.employee_id > employees.id
+Ref: audit_log.actor_id > users.id
+Ref: events.production_id > productions.id
+Ref: events.room_id > rooms.id
+Ref: shifts.event_id > events.id
+Ref: staffing_slots.shift_id > shifts.id
+Ref: staffing_slots.qualification_id > qualifications.id
+Ref: recommendations.slot_id > staffing_slots.id
+Ref: recommendations.employee_id > employees.id
+Ref: assignments.slot_id > staffing_slots.id
+Ref: assignments.employee_id > employees.id
+Ref: assignments.approved_by > users.id
+Ref: resources.location_id > rooms.id
+Ref: reservations.event_id > events.id
+Ref: reservations.resource_id > resources.id
+Ref: tasks.event_id > events.id
+Ref: tasks.assignee_id > employees.id
+Ref: issues.event_id > events.id
+Ref: issues.resource_id > resources.id
+Ref: issues.assignee_id > employees.id
