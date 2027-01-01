@@ -1,0 +1,18 @@
+syntax = "proto3";
+package TheatreOps;
+option go_package = "server/pb;pb";
+
+service AuthService {
+  rpc RegAcc(RegAccReq) returns (RegAccRes);
+  rpc AuthAcc(AuthAccReq) returns (AuthAccRes);
+  rpc Refresh(RefreshReq) returns (RefreshRes);
+  rpc Logout(LogoutReq) returns (LogoutRes);
+}
+message RegAccReq { string username = 1; string password = 2; }
+message RegAccRes { bool success = 1; string access_token = 2; string error = 3; string refresh_token = 4; }
+message AuthAccReq { string username = 1; string password = 2; }
+message AuthAccRes { bool success = 1; string access_token = 2; string error = 3; string refresh_token = 4; }
+message RefreshReq { string refresh_token = 1; }
+message RefreshRes { bool success = 1; string access_token = 2; string refresh_token = 3; string error = 4; }
+message LogoutReq { string refresh_token = 1; }
+message LogoutRes { bool success = 1; string error = 2; }

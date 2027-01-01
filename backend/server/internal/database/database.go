@@ -11,7 +11,7 @@ import (
 )
 
 type Storage struct{ db *sql.DB }
-const schema = ``
+const schema = `CREATE TABLE IF NOT EXISTS users (id bigint primary key,employee_id unique, login TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role text , status text not null);`
 
 
 func New(ctx context.Context, dsn string) (*Storage, error) {
